@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TheKRNexus - Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #f1f5f9; margin: 0; padding: 16px; color: #0a1f44; }
+    .container { max-width: 720px; margin: 0 auto; }
+
+    #loginScreen {
+      max-width: 380px; margin: 70px auto; background: #fff; padding: 28px 24px;
+      border-radius: 16px; text-align: center; box-shadow: 0 8px 28px rgba(10,31,68,0.1);
+      border-top: 4px solid #f59e0b;
+    }
+    #loginScreen .logo { width: 78px; height: 78px; margin-bottom: 10px; border-radius: 50%; object-fit: cover; }
+    #loginScreen h2 { border: none; margin: 4px 0; font-size: 20px; }
+    #loginScreen p { font-size: 13px; color: #64748b; margin: 0 0 18px; }
+    #loginScreen input { width: 100%; margin-bottom: 12px; }
+    #loginScreen button { width: 100%; padding: 11px; }
+    #loginError { color: #dc2626; font-size: 13px; margin-top: 10px; display: none; }
+
+    #adminPanel { display: none; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+    .top-left { display: flex; align-items: center; gap: 14px; }
+    .logo { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .top-bar h1 { margin: 0; font-size: 22px; color: #0a1f44; }
+    .top-bar p { margin: 2px 0 0; font-size: 13px; color: #64748b; }
+
+    .card { background: #fff; border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-left: 4px solid #0a1f44; }
+    h2 { margin-top: 0; font-size: 17px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; color: #0a1f44; }
+    .row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+    label.inline { font-size: 13px; font-weight: 600; color: #334155; }
+    input, select, textarea { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; flex: 1; min-width: 140px; font-size: 14px; }
+    input[type="color"] { padding: 2px; height: 40px; max-width: 70px; cursor: pointer; }
+    textarea { width: 100%; }
+    button { padding: 10px 16px; background: #0a1f44; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.gold { background: #f59e0b; color: #0a1f44; }
+    button.logout { background: #ef4444; font-size: 13px; padding: 8px 14px; }
+    .field-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; background: #f8fafc; }
+    .link-box { background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 8px; font-size: 13px; word-break: break-all; margin-top: 10px; color: #0a1f44; }
+    .preview-logo { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; }
+    .saved-msg { color: #16a34a; font-size: 13px; font-weight: 600; display: none; margin-left: 10px; }
+    .status-msg { font-size: 13px; margin-top: 8px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <img id="loginLogo" src="logo.jpg" alt="TheKRNexus" class="logo" onerror="tryNextLogo(this)">
+  <h2>TheKRNexus Admin Login</h2>
+  <p>Enter your admin password to continue</p>
+  <input type="password" id="adminPassInput" placeholder="Enter Password" onkeypress="if(event.key==='Enter') checkLogin()">
+  <button onclick="checkLogin()">Unlock Admin Panel</button>
+  <div id="loginError">Incorrect password. Please try again.</div>
+</div>
+
+<div id="adminPanel" class="container">
+  <div class="top-bar">
+    <div class="top-left">
+      <img id="adminLogo" src="logo.jpg" alt="TheKRNexus" class="logo" onerror="tryNextLogo(this)">
+      <div>
+        <h1 id="adminBrandTitle">TheKRNexus Admin Panel</h1>
+        <p>Live Connected to Google Sheet</p>
+      </div>
+    </div>
+    <button class="logout" onclick="logoutAdmin()">Logout</button>
+  </div>
+
+  <!-- 1. नया कैंपेन ब्रीफ सेव करें (सीधा Google Sheet में जाएगा) -->
+  <div class="card">
+    <h2>1. Create / Update Live Campaign Brief</h2>
+    <div class="row">
+      <input type="text" id="newCampId" placeholder="Short Link ID (e.g. evereve or mohit)">
+      <input type="text" id="newCampBrand" placeholder="Brand / Campaign Name">
+    </div>
+    <div class="row">
+      <input type="text" id="newCampCriteria" placeholder="Criteria (e.g. 5K+ Followers, Female, Pan India)">
+    </div>
+    <div class="row">
+      <input type="text" id="newCampDeliverables" placeholder="Deliverables (e.g. 1 Reel + 1 Story)">
+    </div>
+    <div class="row">
+      <input type="text" id="newCampPayout" placeholder="Payout & Timeline (e.g. ₹500 • 7 days after live)">
+    </div>
+    <div class="row">
+      <textarea id="newCampNote" rows="2" placeholder="Important Note (e.g. Only genuine engagement creators apply)"></textarea>
+    </div>
+    <button id="saveCampBtn" onclick="saveCampaign()">Save Live & Generate Link</button>
+    <div id="saveStatus" class="status-msg"></div>
+    <div id="generatedLink" class="link-box" style="display:none;"></div>
+  </div>
+
+  <!-- 2. ब्रांडिंग, लोगो, कलर और फॉन्ट साइज -->
+  <div class="card">
+    <h2>2. Branding & Theme Customization (Logo, Color & Font)</h2>
+    <div class="row">
+      <img id="logoPreview" src="logo.jpg" class="preview-logo" onerror="tryNextLogo(this)">
+      <div style="flex:1;">
+        <label class="inline">Upload Agency Logo:</label><br>
+        <input type="file" id="logoUpload" accept="image/*" style="margin-top:4px; width:100%;" onchange="previewUploadedLogo(event)">
+      </div>
+    </div>
+    <div class="row">
+      <label class="inline">Agency Name:</label>
+      <input type="text" id="themeBrandName" value="TheKRNexus">
+    </div>
+    <div class="row">
+      <label class="inline">Primary Color:</label>
+      <input type="color" id="themePrimary" value="#0a1f44">
+      <label class="inline">Accent Color:</label>
+      <input type="color" id="themeAccent" value="#f59e0b">
+    </div>
+    <div class="row">
+      <label class="inline">Base Font Size (<span id="fontSizeVal">14</span>px):</label>
+      <input type="range" id="themeFontSize" min="12" max="18" value="14" oninput="document.getElementById('fontSizeVal').innerText=this.value">
+    </div>
+    <div class="row">
+      <button class="gold" onclick="saveTheme()">Save Branding & Theme</button>
+      <span class="saved-msg" id="themeSavedMsg">Saved!</span>
+    </div>
+  </div>
+
+  <!-- 3. फॉर्म फील्ड्स ON/OFF या नया जोड़ें -->
+  <div class="card">
+    <h2>3. Customize Form Fields (Add / ON / OFF)</h2>
+    <div id="fieldsList"></div>
+    <hr style="border:0; border-top:1px solid #e2e8f0; margin:14px 0;">
+    <p style="font-size:13px; font-weight:600; margin:0 0 8px;">Add Extra Custom Field:</p>
+    <div class="row">
+      <input type="text" id="extraLabel" placeholder="Field Name (e.g. Commercial Charge)">
+      <select id="extraType">
+        <option value="text">Text</option>
+        <option value="number">Number</option>
+        <option value="url">Link / URL</option>
+      </select>
+      <button class="gold" onclick="addExtraField()">+ Add Field</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyy8SCWOtmxmHeIwtRB0Rsx-O_9uXBDA7Stf1tqyzuGR_0kcaZ1M-hpMciMOerKLEn0/exec";
+  const ADMIN_PASSWORD = "KR@2026";
+
+  const logoOptions = ['logo.png', '1000531913.jpg', 'logo.jpeg'];
+  let logoIdx = 0;
+  function tryNextLogo(img) {
+    if (logoIdx < logoOptions.length) { img.src = logoOptions[logoIdx++]; }
+    else { img.style.display = 'none'; }
+  }
+
+  let uploadedLogoBase64 = "";
+  function loadSavedTheme() {
+    const theme = JSON.parse(localStorage.getItem('krnexus_theme')) || {};
+    if (theme.logo) {
+      document.getElementById('loginLogo').src = theme.logo;
+      document.getElementById('adminLogo').src = theme.logo;
+      document.getElementById('logoPreview').src = theme.logo;
+      uploadedLogoBase64 = theme.logo;
+    }
+    if (theme.brandName) {
+      document.getElementById('themeBrandName').value = theme.brandName;
+      document.getElementById('adminBrandTitle').innerText = theme.brandName + ' Admin Panel';
+    }
+    if (theme.primary) document.getElementById('themePrimary').value = theme.primary;
+    if (theme.accent) document.getElementById('themeAccent').value = theme.accent;
+    if (theme.fontSize) {
+      document.getElementById('themeFontSize').value = theme.fontSize;
+      document.getElementById('fontSizeVal').innerText = theme.fontSize;
+    }
+  }
+  loadSavedTheme();
+
+  function previewUploadedLogo(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      uploadedLogoBase64 = e.target.result;
+      document.getElementById('logoPreview').src = uploadedLogoBase64;
+      document.getElementById('logoPreview').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveTheme() {
+    const theme = {
+      logo: uploadedLogoBase64,
+      brandName: document.getElementById('themeBrandName').value.trim() || 'TheKRNexus',
+      primary: document.getElementById('themePrimary').value,
+      accent: document.getElementById('themeAccent').value,
+      fontSize: document.getElementById('themeFontSize').value
+    };
+    localStorage.setItem('krnexus_theme', JSON.stringify(theme));
+    loadSavedTheme();
+    const msg = document.getElementById('themeSavedMsg');
+    msg.style.display = 'inline';
+    setTimeout(() => msg.style.display = 'none', 2500);
+  }
+
+  if (sessionStorage.getItem('krnexus_admin_auth') === 'true') showPanel();
+
+  function checkLogin() {
+    if (document.getElementById('adminPassInput').value === ADMIN_PASSWORD) {
+      sessionStorage.setItem('krnexus_admin_auth', 'true');
+      showPanel();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+    }
+  }
+  function showPanel() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'block';
+    renderFields();
+  }
+  function logoutAdmin() {
+    sessionStorage.removeItem('krnexus_admin_auth');
+    location.reload();
+  }
+
+  const defaultFields = [
+    { key: 'name', label: 'Full Name *', type: 'text', required: true, enabled: true },
+    { key: 'profile_link', label: 'Instagram Profile Link *', type: 'url', required: true, enabled: true },
+    { key: 'followers', label: 'Followers Count *', type: 'number', required: true, enabled: true },
+    { key: 'gender', label: 'Gender *', type: 'select', options: ['Male', 'Female', 'Other'], required: true, enabled: true },
+    { key: 'mobile', label: 'Mobile Number *', type: 'tel', required: true, enabled: true },
+    { key: 'whatsapp', label: 'WhatsApp Number *', type: 'tel', required: true, enabled: true },
+    { key: 'state', label: 'State *', type: 'text', required: true, enabled: true },
+    { key: 'city', label: 'City *', type: 'text', required: true, enabled: true },
+    { key: 'pincode', label: 'Area Pincode *', type: 'text', required: true, enabled: true },
+    { key: 'full_address', label: 'Full Address *', type: 'textarea', required: true, enabled: true },
+    { key: 'manager_name', label: 'Manager Name (Optional)', type: 'text', required: false, enabled: true }
+  ];
+
+  let fields = JSON.parse(localStorage.getItem('krnexus_fields')) || defaultFields;
+
+  function renderFields() {
+    const list = document.getElementById('fieldsList');
+    list.innerHTML = '';
+    fields.forEach((f, idx) => {
+      const div = document.createElement('div');
+      div.className = 'field-item';
+      div.innerHTML = `
+        <span><strong>${f.label}</strong> (${f.type})</span>
+        <label style="margin:0; cursor:pointer;">
+          <input type="checkbox" ${f.enabled ? 'checked' : ''} onchange="toggleField(${idx})"> Show
+        </label>
+      `;
+      list.appendChild(div);
+    });
+  }
+  function toggleField(idx) {
+    fields[idx].enabled = !fields[idx].enabled;
+    localStorage.setItem('krnexus_fields', JSON.stringify(fields));
+  }
+  function addExtraField() {
+    const label = document.getElementById('extraLabel').value.trim();
+    const type = document.getElementById('extraType').value;
+    if (!label) return alert('Field ka naam likhein');
+    const key = label.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    fields.push({ key, label, type, required: false, enabled: true });
+    localStorage.setItem('krnexus_fields', JSON.stringify(fields));
+    document.getElementById('extraLabel').value = '';
+    renderFields();
+  }
+
+  async function saveCampaign() {
+    const id = document.getElementById('newCampId').value.trim().toLowerCase().replace(/\s+/g, '');
+    const brand = document.getElementById('newCampBrand').value.trim();
+    const criteria = document.getElementById('newCampCriteria').value.trim();
+    const deliverables = document.getElementById('newCampDeliverables').value.trim();
+    const payout = document.getElementById('newCampPayout').value.trim();
+    const note = document.getElementById('newCampNote').value.trim();
+    const status = document.getElementById('saveStatus');
+    const btn = document.getElementById('saveCampBtn');
+
+    if (!id || !brand) return alert('Short Link ID aur Brand Name zaroor bharein');
+
+    btn.disabled = true;
+    btn.innerText = 'Saving to Google Sheet...';
+    status.style.color = '#0a1f44';
+    status.innerText = 'Updating live campaign...';
+
+    try {
+      const res = await fetch(SHEET_WEBHOOK_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'save_campaign',
+          password: ADMIN_PASSWORD,
+          id, brand, criteria, deliverables, payout, note
+        })
+      });
+      const result = await res.json();
+      if (result.ok) {
+        status.style.color = '#16a34a';
+        status.innerText = 'Success! Campaign is now LIVE for all creators.';
+        const url = `${window.location.origin}/apply.html?id=${id}`;
+        const box = document.getElementById('generatedLink');
+        box.style.display = 'block';
+        box.innerHTML = `<strong>Ready Live Collaboration Link (Copy & Share):</strong><br>${url}`;
+      } else {
+        status.style.color = '#dc2626';
+        status.innerText = 'Error: ' + (result.error || 'Could not save');
+      }
+    } catch (err) {
+      status.style.color = '#dc2626';
+      status.innerText = 'Network error. Please check your internet and try again.';
+    }
+    btn.disabled = false;
+    btn.innerText = 'Save Live & Generate Link';
+  }
+</script>
+</body>
+</html>
